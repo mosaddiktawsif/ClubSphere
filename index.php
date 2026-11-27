@@ -1,14 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/Controllers/auth_guard.php';
 
-if (isset($_SESSION["user_id"])) {
-    if (isset($_SESSION["role"]) && $_SESSION["role"] === "member") {
-        header("Location: View/memberDashboard.php");
-    } else {
-        header("Location: View/dashboard.php");
-    }
-} else {
-    header("Location: View/login.php");
-}
-exit;
-?>
+$user = currentUser();
+redirect($user ? home_for($user["role"]) : '/View/login.php');

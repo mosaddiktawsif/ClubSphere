@@ -1,119 +1,53 @@
 <?php
-session_start();
-
-if (!isset($_SESSION["user_id"])) {
-    header("Location: login.php");
-    exit;
-}
-
-if ($_SESSION["role"] !== "member") {
-    header("Location: dashboard.php");
-    exit;
-}
-
-require_once __DIR__ . '/../Controllers/database.php';
-require_once __DIR__ . '/../Model/User.php';
+require_once __DIR__ . '/partials/layout.php';
 require_once __DIR__ . '/../Model/TeamModel.php';
 
-$database = new Database();
-$db = $database->connect();
-$user = new User($db);
-$userData = $user->findById($_SESSION["user_id"]);
-
-$teamModel = new TeamModel($db);
+$me = requireRole('member');
+$teamModel = new TeamModel(db());
 $teams = $teamModel->getAllTeams();
+$myTeam = $teamModel->getUserTeam($me["id"]);
 
-include __DIR__ . '/partials/header.php';
+layout_start('Club Teams', 'teams');
 ?>
+<div class="card wide">
+    <h2>Registered Teams</h2>
 
-<style>
-.teams-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-    gap: 30px;
-    margin-top: 30px;
-    text-align: center;
-}
-.team-item {
-    background: #fff;
-    padding: 20px 10px;
-    border-radius: 12px;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.05);
-    cursor: pointer;
-    transition: transform 0.2s;
-}
-.team-item:hover {
-    transform: translateY(-5px);
-}
-.team-logo {
-    width: 60px;
-    height: 60px;
-    object-fit: contain;
-    margin-bottom: 15px;
-}
-.team-name {
-    font-weight: 600;
-    color: var(--navy);
-    font-size: 14px;
-}
-</style>
+    <?php if ($myTeam): ?>
+        <p>You are on <strong><?php echo e($myTeam['name']); ?></strong>.</p>
+        <form action="<?php echo BASE_URL; ?>/Controllers/TeamActionController.php" method="POST" class="inline-form"
+              onsubmit="return confirm('Leave <?php echo e($myTeam['name']); ?>?');">
+            <?php echo csrf_field(); ?>
+            <input type="hidden" name="action" value="leave_team">
+            <button type="submit" class="danger">Leave Team</button>
+        </form>
+    <?php endif; ?>
 
-<div class="admin-layout">
-    <div class="sidebar">
-        <div class="sidebar-logo">
-            <div class="logo-badge">AEC</div>
-            <div>
-                <div class="sidebar-title">ClubSphere</div>
-                <div class="sidebar-subtitle">Hello, <?php echo htmlspecialchars($userData["username"]); ?></div>
-            </div>
-        </div>
-        <div class="sidebar-nav">
-            <a href="memberDashboard.php">Dashboard</a>
-            <a href="teams_list.php" class="active">Club Teams</a>
-            <a href="member_tournaments.php">Tournaments</a>
-            <a href="edit_profile.php">User Profile</a>
-            <a href="../logout.php">Logout</a>
-        </div>
-    </div>
+    <div class="teams-grid">
+        <?php if (empty($teams)): ?>
+            <p class="sidebar-subtitle" style="grid-column:1/-1;">No teams have been created yet.</p>
+        <?php endif; ?>
+        <?php foreach ($teams as $team): $status = $teamModel->getApplicationStatus($me["id"], $team["id"]); ?>
+            <div class="team-item">
+                <div style="font-size:40px;">&#128737;</div>
+                <div class="team-name"><?php echo e($team["name"]); ?></div>
+                <div class="sidebar-subtitle">Captain: <?php echo e($team['captain_name']); ?><br>
+                    <?php echo (int) $team['member_count']; ?> player(s) &middot; <?php echo (int) $team['stats_w']; ?>W / <?php echo (int) $team['stats_l']; ?>L</div>
 
-    <div class="admin-main">
-        <div class="card wide" style="background: transparent; box-shadow: none;">
-            <h2 style="text-align: center; font-size: 28px; font-weight: 400;">Registered Teams</h2>
-            
-            <?php if (isset($_GET["success"]) && $_GET["success"] == "applied"): ?>
-                <p class="msg success">Successfully applied to join the team. Waiting for captain's approval.</p>
-            <?php endif; ?>
-            <?php if (isset($_GET["error"]) && $_GET["error"] == "already_applied"): ?>
-                <p class="msg error">You have already applied to this team.</p>
-            <?php endif; ?>
-
-            <div class="teams-grid">
-                <?php if (empty($teams)): ?>
-                    <p style="grid-column: 1 / -1; text-align: center; color: var(--muted);">No teams found.</p>
-                <?php else: ?>
-                    <?php foreach ($teams as $team): ?>
-                        <?php $status = $teamModel->getApplicationStatus($_SESSION["user_id"], $team["id"]); ?>
-                        <div class="team-item">
-                            <div style="font-size: 40px; margin-bottom: 10px;">🛡️</div>
-                            <div class="team-name" style="margin-bottom: 10px;"><?php echo htmlspecialchars($team["name"]); ?></div>
-                            
-                            <?php if ($status === 'pending'): ?>
-                                <span class="badge upcoming">Pending</span>
-                            <?php elseif ($status === 'accepted'): ?>
-                                <span class="badge ongoing">Member</span>
-                            <?php else: ?>
-                                <form action="../Controllers/TeamActionController.php" method="POST" style="margin:0;">
-                                    <input type="hidden" name="action" value="apply_team">
-                                    <input type="hidden" name="team_id" value="<?php echo $team["id"]; ?>">
-                                    <button type="submit" style="margin-top:5px; padding: 6px; font-size: 12px; background-color: var(--blue);">Apply to Join</button>
-                                </form>
-                            <?php endif; ?>
-                        </div>
-                    <?php endforeach; ?>
+                <?php if ($myTeam && (int) $myTeam['id'] === (int) $team['id']): ?>
+                    <span class="badge ongoing">Your team</span>
+                <?php elseif ($status === 'pending'): ?>
+                    <span class="badge upcoming">Pending</span>
+                <?php elseif (!$myTeam): ?>
+                    <?php if ($status === 'rejected'): ?><div class="sidebar-subtitle">Previously declined</div><?php endif; ?>
+                    <form action="<?php echo BASE_URL; ?>/Controllers/TeamActionController.php" method="POST">
+                        <?php echo csrf_field(); ?>
+                        <input type="hidden" name="action" value="apply_team">
+                        <input type="hidden" name="team_id" value="<?php echo (int) $team["id"]; ?>">
+                        <button type="submit" class="btn-small">Apply to Join</button>
+                    </form>
                 <?php endif; ?>
             </div>
-        </div>
+        <?php endforeach; ?>
     </div>
 </div>
-
-<?php include __DIR__ . '/partials/footer.php'; ?>
+<?php layout_end(); ?>

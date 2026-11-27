@@ -1,70 +1,79 @@
 <?php
-
-session_start();
-require_once __DIR__ . '/../Controllers/database.php';
+require_once __DIR__ . '/helpers.php';
 require_once __DIR__ . '/../Model/User.php';
 
-$database = new Database();
-$db = $database->connect();
-$user = new User($db);
+require_post();
+csrf_verify();
 
+$user = new User(db());
 $action = $_POST["action"] ?? "";
 
-if ($action == "register") {
+if ($action === "register") {
 
-    $username = trim($_POST["username"]);
-    $email = trim($_POST["email"]);
-    $password = $_POST["password"];
-    $confirmPassword = $_POST["confirm_password"];
+    $username = trim($_POST["username"] ?? "");
+    $email = trim($_POST["email"] ?? "");
+    $password = $_POST["password"] ?? "";
+    $confirm = $_POST["confirm_password"] ?? "";
 
-    if ($password !== $confirmPassword) {
-        header("Location: ../View/register.php?error=password_mismatch");
-        exit;
+    $error = null;
+    if (!preg_match('/^[A-Za-z0-9_]{3,30}$/', $username)) {
+        $error = "Username must be 3-30 characters: letters, numbers and underscores only.";
+    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 100) {
+        $error = "Please enter a valid email address.";
+    } elseif (strlen($password) < MIN_PASSWORD_LENGTH) {
+        $error = "Password must be at least " . MIN_PASSWORD_LENGTH . " characters.";
+    } elseif ($password !== $confirm) {
+        $error = "Passwords do not match.";
+    } elseif ($user->usernameExists($username)) {
+        $error = "That username is already taken.";
     }
 
-    if ($user->usernameExists($username)) {
-        header("Location: ../View/register.php?error=username_taken");
-        exit;
+    if ($error) {
+        flash('error', $error);
+        redirect('/View/register.php');
     }
 
     if ($user->register($username, $email, $password)) {
-        header("Location: ../View/login.php?success=registered");
-    } else {
-        header("Location: ../View/register.php?error=failed");
+        flash('success', 'Registration successful. An admin must approve your account before you can log in.');
+        redirect('/View/login.php');
     }
-    exit;
+    flash('error', 'Registration failed. Please try again.');
+    redirect('/View/register.php');
 
-} elseif ($action == "login") {
+} elseif ($action === "login") {
 
-    $username = trim($_POST["username"]);
-    $password = $_POST["password"];
+    // Basic brute-force protection: 5 failed attempts => 5 minute lock for this session.
+    $now = time();
+    if (($_SESSION['login_locked_until'] ?? 0) > $now) {
+        flash('error', 'Too many failed attempts. Please wait a few minutes and try again.');
+        redirect('/View/login.php');
+    }
+
+    $username = trim($_POST["username"] ?? "");
+    $password = $_POST["password"] ?? "";
 
     if ($user->login($username, $password)) {
+        if ($user->status === "pending") {
+            flash('error', 'Your account is awaiting Admin approval.');
+            redirect('/View/login.php');
+        }
+        if ($user->status === "rejected") {
+            flash('error', 'Your membership request was rejected.');
+            redirect('/View/login.php');
+        }
 
-        if ($user->status == "pending") {
-            header("Location: ../View/login.php?error=pending");
-            exit;
-        }
-        if ($user->status == "rejected") {
-            header("Location: ../View/login.php?error=rejected");
-            exit;
-        }
-
-        $_SESSION["user_id"] = $user->id;
-        $_SESSION["username"] = $user->username;
-        $_SESSION["role"] = $user->role;
-        
-        if ($user->role === 'member') {
-            header("Location: ../View/memberDashboard.php");
-        } else {
-            header("Location: ../View/dashboard.php");
-        }
-    } else {
-        header("Location: ../View/login.php?error=invalid");
+        session_regenerate_id(true);   // prevent session fixation
+        $_SESSION = ['user_id' => (int) $user->id, 'username' => $user->username, 'role' => $user->role];
+        redirect(home_for($user->role));
     }
-    exit;
+
+    $_SESSION['login_failures'] = ($_SESSION['login_failures'] ?? 0) + 1;
+    if ($_SESSION['login_failures'] >= 5) {
+        $_SESSION['login_locked_until'] = $now + 300;
+        $_SESSION['login_failures'] = 0;
+    }
+    flash('error', 'Invalid username or password.');
+    redirect('/View/login.php');
 }
 
-header("Location: ../View/login.php");
-exit;
-?>
+redirect('/View/login.php');

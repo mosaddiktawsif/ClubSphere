@@ -1,32 +1,22 @@
-<?php include __DIR__ . '/partials/header.php'; ?>
+<?php
+require_once __DIR__ . '/../Controllers/auth_guard.php';
+if ($u = currentUser()) {
+    redirect(home_for($u["role"]));
+}
+$pageTitle = 'Login';
+include __DIR__ . '/partials/header.php';
+?>
 
 <div class="card">
     <h2>Login</h2>
+    <?php render_flash(); ?>
 
-    <?php if (isset($_GET["success"])): ?>
-        <p class="msg success">
-            <?php
-            if ($_GET["success"] == "registered") echo "Registration successful. Please login.";
-            elseif ($_GET["success"] == "deleted") echo "Account deleted successfully.";
-            ?>
-        </p>
-    <?php endif; ?>
-
-    <?php if (isset($_GET["error"])): ?>
-        <p class="msg error">
-            <?php
-            if ($_GET["error"] == "pending") echo "Your account is awaiting Admin approval.";
-            elseif ($_GET["error"] == "rejected") echo "Your membership request was rejected.";
-            else echo "Invalid username or password.";
-            ?>
-        </p>
-    <?php endif; ?>
-
-    <form action="../Controllers/AuthController.php" method="POST">
+    <form action="<?php echo BASE_URL; ?>/Controllers/AuthController.php" method="POST">
+        <?php echo csrf_field(); ?>
         <input type="hidden" name="action" value="login">
 
         <label>Username</label>
-        <input type="text" name="username" required>
+        <input type="text" name="username" required autofocus>
 
         <label>Password</label>
         <input type="password" name="password" required>

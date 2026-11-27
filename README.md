@@ -45,78 +45,76 @@ Built strictly using the **MVC (Model-View-Controller)** architecture, the syste
 
 ## 🛡️ System Features & User Roles
 
-The platform categorizes users into four primary types: **Admin**, **Moderator**, **Team Captain**, and **General Member**.
+The platform has four roles: **Admin**, **Moderator**, **Team Captain** and **General Member**. New users register as pending members; an admin approves them and assigns the real role.
 
-### 🌐 Common Features (Available to All Users)
-* **Authentication:** Login to the system and logout from the system.
-* **User Registration:** Register a new account.
-* **Account Management:** Change or reset password, and manage profile information (view, edit, delete).
-* **Dashboard:** Access a personalized dashboard after login.
+### 🌐 Common
+* Login / logout (session id regenerated on login, brute-force lockout, CSRF protection on every form)
+* Register, **change password**, edit profile, delete account (the last admin cannot delete/demote themselves)
+* Role-aware dashboard and navigation, announcement board
 
-### 1. 👑 Administrator Features
-* **Membership Approval & Role Assignment:** Exclusively approve or reject incoming membership requests and assign system roles (Admin, Moderator, Captain, Member) to specific users.
-* **Financial Ledger Management:** Record club income (sponsorships, entry fees) and expenses (logistics, equipment), and generate overall club financial summaries.
-* **Tournament Creation Engine:** Formulate new events by defining game titles, dates, rulesets, and initializing the automated knockout bracket system.
+### 1. 👑 Administrator
+* **Membership approval & role assignment**, plus temporary-password reset for members who forgot theirs
+* **Financial ledger**: income/expense entries, totals, monthly summary
+* **Tournament engine**: create events (game, dates, prize, region, ruleset), approve team registrations, **generate the automated single-elimination bracket** (byes handled automatically), manage status
 
-### 2. 🛡️ Moderator Features
-* **Match Result Verification:** Review match outcome screenshots submitted by players and finalize the official scores to update the live leaderboards.
-* **Inventory Tracking:** Add new gaming equipment to the database, track which members are using specific items, and update equipment condition statuses.
-* **Announcement Broadcasting:** Post global news, event updates, and schedule changes directly to the public announcement board.
+### 2. 🛡️ Moderator
+* **Match result verification**: review screenshot proof, correct the score if needed, approve/reject. Approval finalizes the match, advances the winner, updates W/L stats and crowns the champion when the final ends
+* **Inventory tracking**: add equipment, assign to members, update condition
+* **Announcement broadcasting** to every dashboard
 
-### 3. ⚔️ Team Captain Features
-* **Roster Assembly & Oversight:** Create a new team entity, invite specific club members to join the roster, and remove inactive players.
-* **Tournament Registration Submission:** Select an active tournament and submit the finalized team roster for official event enrollment.
-* **Score Proof Submission:** Self-report match outcomes and upload required post-match screenshot evidence into the system for Moderator review.
+### 3. ⚔️ Team Captain
+* Create a team, **accept/decline join requests**, remove players
+* **Enroll the roster** in an upcoming tournament (withdraw while pending)
+* **Submit score proof** (scores + PNG/JPG screenshot, validated and stored under random names)
 
-### 4. 👤 General Member Features
-* **Gaming Profile Customization:** Update personal gaming preferences, input current in-game rankings, and link external social media accounts.
-* **Team Join Requests:** Browse the list of existing club teams and submit applications to Team Captains to join a competitive roster.
-* **Live Bracket & Schedule Tracking:** Access real-time, dynamic views of tournament schedules, knockout brackets, and individual team statistics without administrative edit rights.
+### 4. 👤 General Member
+* Gaming profile (preferences, rankings, social links)
+* Browse teams, apply to join one, leave a team
+* Live tournament details, read-only bracket, team fixtures/results, leaderboard
 
 ---
 
-## 📁 Project Directory Structure
+## 🚀 Setup
+
+1. Copy the `clubsphere` folder into your web root (XAMPP: `htdocs/`). The base URL is auto-detected, so any folder name works.
+2. In phpMyAdmin run `database.sql`, then (optionally) `clubsphere_test_seed.sql` for demo data. **The seed wipes all data - dev only.**
+3. Edit DB credentials in `Controllers/database.php` if needed.
+4. Make sure `uploads/proofs/` is writable by the web server.
+5. Open `http://localhost/clubsphere/`.
+
+**Demo accounts** (after the seed): `admin1` / `Admin@123`; `moderator1`, `captain1`, `captain2`, `captain3`, `member1`, `member2` / `Member@123`.
+
+### Suggested demo flow
+`captain1-3` enroll in *Winter Valorant Cup* -> `admin1` approves them and generates the bracket -> a captain uploads a screenshot on **Submit Score Proof** -> `moderator1` approves -> the bracket and leaderboard update.
+
+---
+
+## 📁 Project Structure
 
 ```text
 clubsphere/
-│
-├── Assets/
-│   └── css/
-│       └── style.css         # Global unified CSS theme & responsive layout rules
-│
+├── Assets/css/style.css          # Global theme
 ├── Controllers/
-│   ├── AdminController.php   # Handles admin actions (approvals, funds, tournaments)
-│   ├── AuthController.php    # Manages login, registration, and session logic
-│   ├── MainController.php    # Routes captain and general user workflows
-│   ├── ProfileController.php # Manages user profile updates and account deletion
-│   ├── auth_guard.php        # Role-based session security and access protection
-│   └── database.php          # PDO database connection configuration class
-│
+│   ├── AuthController.php        # register / login
+│   ├── AdminController.php       # approvals, roles, fund, tournaments, brackets
+│   ├── CaptainController.php     # team, roster, enrollment, score proof upload
+│   ├── moderatorController.php   # verification, inventory, announcements
+│   ├── ProfileController.php     # profile, password, delete account
+│   ├── TeamActionController.php  # member apply / leave team
+│   ├── auth_guard.php            # DB-backed login + role checks
+│   ├── helpers.php               # CSRF, flash messages, escaping, redirects
+│   ├── constants.php / database.php
 ├── Model/
-│   ├── CaptainModel.php      # Database operations for team rosters and captain functions
-│   ├── ClubFund.php          # Financial transaction logs and balance calculators
-│   ├── Tournament.php        # Tournament management and bracket filtering queries
-│   └── User.php              # User profile, role updates, and authentication queries
-│
+│   ├── User, TeamModel, Tournament, MatchModel, ScoreSubmission,
+│   ├── Inventory, Announcement, ClubFund
+│   └── BracketPlanner.php        # pure bracket logic
 ├── View/
-│   ├── admin/
-│   │   ├── fund.php          # Admin financial ledger view
-│   │   ├── members.php       # Membership request approval & role modifier table
-│   │   ├── panel.php         # Admin statistics dashboard
-│   │   └── tournaments.php   # Admin tournament generator & status manager
-│   ├── partials/
-│   │   ├── footer.php        # Reusable footer component
-│   │   ├── header.php        # Global HTML header template linking main CSS
-│   │   └── sidebar.php       # Dynamic navigation sidebar based on user role
-│   ├── captaindashboard.php  # Team captain control panel and score uploader
-│   ├── dashboard.php         # Member profile and quick navigation hub
-│   ├── edit_profile.php      # Account setting modifications
-│   ├── login.php             # Unified portal gateway / Admin login interface
-│   ├── register.php          # Member registration interface
-│   ├── loginascaptain.php    # Dedicated captain login gateway
-│   ├── registerascaptain.php # Dedicated captain registration form
-│   ├── rosterinfo.php        # Team roster player management interface
-│   └── tournaments_2.php     # Tournament browsing and roster enrollment screen
-│
-├── index.php                 # Core MVC frontend application router
-└── database.sql              # Initial database creation and schema script
+│   ├── admin/ (panel, members, fund, tournaments)
+│   ├── partials/ (header, footer, layout, sidebar, bracket, widgets)
+│   ├── captaindashboard, captain_tournaments, captain_scores
+│   ├── moderatorDashboard, memberDashboard, teams_list
+│   ├── member_tournaments, tournament_details, edit_profile, login, register
+├── uploads/proofs/               # score screenshots (script execution disabled)
+├── database.sql                  # full schema (safe to re-run)
+└── clubsphere_test_seed.sql      # demo data
+```

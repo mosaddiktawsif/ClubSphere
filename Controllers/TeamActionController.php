@@ -1,38 +1,32 @@
 <?php
-session_start();
-require_once __DIR__ . '/../Controllers/database.php';
+// Member-side team actions: apply to a team, leave a team.
+require_once __DIR__ . '/auth_guard.php';
 require_once __DIR__ . '/../Model/TeamModel.php';
 
-if (!isset($_SESSION["user_id"])) {
-    header("Location: ../View/login.php");
-    exit;
-}
+require_post();
+$me = requireRole('member');
+csrf_verify();
 
-$database = new Database();
-$db = $database->connect();
-$teamModel = new TeamModel($db);
-
+$teams = new TeamModel(db());
 $action = $_POST["action"] ?? "";
 
-if ($action == "apply_team") {
-    $teamId = $_POST["team_id"] ?? null;
-    $userId = $_SESSION["user_id"];
+if ($action === "apply_team") {
+    $teamId = (int) ($_POST["team_id"] ?? 0);
 
-    if ($teamId) {
-        $status = $teamModel->getApplicationStatus($userId, $teamId);
-        
-        if ($status === null) {
-            if ($teamModel->applyToTeam($userId, $teamId)) {
-                header("Location: ../View/teams_list.php?success=applied");
-                exit;
-            }
-        } else {
-            header("Location: ../View/teams_list.php?error=already_applied");
-            exit;
-        }
+    if (!$teams->getTeamById($teamId)) {
+        flash('error', 'That team does not exist.');
+    } elseif ($teams->getUserTeam($me["id"])) {
+        flash('error', 'You are already on a team. Leave it before applying to another.');
+    } elseif ($teams->getApplicationStatus($me["id"], $teamId) === 'pending') {
+        flash('error', 'You have already applied to this team.');
+    } else {
+        // A previously rejected player may re-apply; accepted players are caught above.
+        $teams->applyToTeam($me["id"], $teamId);
+        flash('success', "Application sent. Waiting for the captain's decision.");
     }
+} elseif ($action === "leave_team") {
+    $teams->leaveTeam($me["id"]);
+    flash('success', 'You left the team.');
 }
 
-header("Location: ../View/teams_list.php?error=failed");
-exit;
-?>
+redirect('/View/teams_list.php');

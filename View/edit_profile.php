@@ -1,69 +1,71 @@
 <?php
-session_start();
-
-if (!isset($_SESSION["user_id"])) {
-    header("Location: login.php");
-    exit;
-}
-
-require_once __DIR__ . '/../Controllers/database.php';
+require_once __DIR__ . '/partials/layout.php';
 require_once __DIR__ . '/../Model/User.php';
 
-$database = new Database();
-$db = $database->connect();
-$user = new User($db);
-$userData = $user->findById($_SESSION["user_id"]);
-$userProfile = $user->getProfile($_SESSION["user_id"]) ?: ['gaming_preferences' => '', 'in_game_rankings' => '', 'social_media_links' => ''];
+$me = requireLogin();
+$userModel = new User(db());
+$profile = $userModel->getProfile($me["id"]) ?: ['gaming_preferences' => '', 'in_game_rankings' => '', 'social_media_links' => ''];
 
-include __DIR__ . '/partials/header.php';
+layout_start('My Profile', 'profile');
 ?>
 
 <div class="card">
     <h2>Edit Profile</h2>
+    <p class="sidebar-subtitle">Role: <?php echo e(ucfirst($me["role"])); ?> &middot; Joined <?php echo e(format_date($me["joined_date"])); ?></p>
 
-    <?php if (isset($_GET["success"])): ?>
-        <p class="msg success">Profile updated successfully.</p>
-    <?php endif; ?>
-
-    <?php if (isset($_GET["error"])): ?>
-        <p class="msg error">Update failed. Please try again.</p>
-    <?php endif; ?>
-
-    <form action="../Controllers/ProfileController.php" method="POST">
+    <form action="<?php echo BASE_URL; ?>/Controllers/ProfileController.php" method="POST">
+        <?php echo csrf_field(); ?>
         <input type="hidden" name="action" value="update_profile">
 
         <label>Username</label>
-        <input type="text" value="<?php echo htmlspecialchars($userData["username"]); ?>" disabled>
+        <input type="text" value="<?php echo e($me["username"]); ?>" disabled>
 
         <label>Email</label>
-        <input type="email" name="email" value="<?php echo htmlspecialchars($userData["email"]); ?>" required>
+        <input type="email" name="email" value="<?php echo e($me["email"]); ?>" required maxlength="100">
 
-        <?php if ($userData["role"] === 'member'): ?>
+        <?php if ($me["role"] === 'member'): ?>
             <label>Gaming Preferences (e.g., FPS, MOBA)</label>
-            <input type="text" name="gaming_preferences" value="<?php echo htmlspecialchars($userProfile["gaming_preferences"]); ?>">
+            <input type="text" name="gaming_preferences" maxlength="255" value="<?php echo e($profile["gaming_preferences"]); ?>">
 
-            <label>In-game Rankings (e.g., Valorant: Diamond, CSGO: LEM)</label>
-            <input type="text" name="in_game_rankings" value="<?php echo htmlspecialchars($userProfile["in_game_rankings"]); ?>">
+            <label>In-game Rankings (e.g., Valorant: Diamond)</label>
+            <input type="text" name="in_game_rankings" maxlength="255" value="<?php echo e($profile["in_game_rankings"]); ?>">
 
             <label>Social Media Links (Twitter, Discord, etc.)</label>
-            <input type="text" name="social_media_links" value="<?php echo htmlspecialchars($userProfile["social_media_links"]); ?>">
+            <input type="text" name="social_media_links" maxlength="255" value="<?php echo e($profile["social_media_links"]); ?>">
         <?php endif; ?>
 
         <button type="submit">Save Changes</button>
     </form>
+</div>
 
-    <form action="../Controllers/ProfileController.php" method="POST" onsubmit="return confirm('Delete your account permanently?');">
+<div class="card">
+    <h2>Change Password</h2>
+    <form action="<?php echo BASE_URL; ?>/Controllers/ProfileController.php" method="POST">
+        <?php echo csrf_field(); ?>
+        <input type="hidden" name="action" value="change_password">
+
+        <label>Current Password</label>
+        <input type="password" name="current_password" required>
+
+        <label>New Password (min <?php echo MIN_PASSWORD_LENGTH; ?> characters)</label>
+        <input type="password" name="new_password" required minlength="<?php echo MIN_PASSWORD_LENGTH; ?>">
+
+        <label>Confirm New Password</label>
+        <input type="password" name="confirm_password" required>
+
+        <button type="submit">Change Password</button>
+    </form>
+    <p class="sidebar-subtitle">Forgot your password? Ask an admin to issue a temporary one.</p>
+</div>
+
+<div class="card">
+    <h2>Delete Account</h2>
+    <p class="sidebar-subtitle">This permanently removes your account.</p>
+    <form action="<?php echo BASE_URL; ?>/Controllers/ProfileController.php" method="POST" onsubmit="return confirm('Delete your account permanently?');">
+        <?php echo csrf_field(); ?>
         <input type="hidden" name="action" value="delete_account">
         <button type="submit" class="danger">Delete Account</button>
     </form>
-
-    <p>
-        <?php if ($userData["role"] === 'member'): ?>
-            <a href="memberDashboard.php">Back to Dashboard</a>
-        <?php else: ?>
-            <a href="dashboard.php">Back to Dashboard</a>
-        <?php endif; ?>
-    </p>
 </div>
 
-<?php include __DIR__ . '/partials/footer.php'; ?>
+<?php layout_end(); ?>

@@ -1,113 +1,60 @@
 <?php
-session_start();
-
-if (!isset($_SESSION["user_id"])) {
-    header("Location: login.php");
-    exit;
-}
-
-if ($_SESSION["role"] !== "member") {
-    header("Location: dashboard.php");
-    exit;
-}
-
-require_once __DIR__ . '/../Controllers/database.php';
-require_once __DIR__ . '/../Model/User.php';
-
+require_once __DIR__ . '/partials/layout.php';
+require_once __DIR__ . '/partials/widgets.php';
 require_once __DIR__ . '/../Model/TeamModel.php';
 require_once __DIR__ . '/../Model/Tournament.php';
+require_once __DIR__ . '/../Model/MatchModel.php';
+require_once __DIR__ . '/../Model/Announcement.php';
 
-$database = new Database();
-$db = $database->connect();
-$user = new User($db);
-$userData = $user->findById($_SESSION["user_id"]);
+$me = requireRole('member');
+$db = db();
+$teams = new TeamModel($db);
+$myTeam = $teams->getUserTeam($me["id"]);
+$upcoming = (new Tournament($db))->getUpcomingTournaments();
+$announcements = (new Announcement($db))->getRecent(5);
+$fixtures = $myTeam ? (new MatchModel($db))->getFixturesForTeam($myTeam['id']) : [];
 
-$teamModel = new TeamModel($db);
-$myTeam = $teamModel->getUserTeam($_SESSION["user_id"]);
-
-$tourneyModel = new Tournament($db);
-$upcomingTournaments = $tourneyModel->getUpcomingTournaments();
-
-include __DIR__ . '/partials/header.php';
+layout_start('Dashboard', 'dashboard');
 ?>
-
-<div class="admin-layout">
-    <div class="sidebar">
-        <div class="sidebar-logo">
-            <div class="logo-badge">AEC</div>
-            <div>
-                <div class="sidebar-title">ClubSphere</div>
-                <div class="sidebar-subtitle">Hello, <?php echo htmlspecialchars($userData["username"]); ?></div>
-            </div>
-        </div>
-        <div class="sidebar-nav">
-            <a href="memberDashboard.php" class="active">Dashboard</a>
-            <a href="teams_list.php">Club Teams</a>
-            <a href="member_tournaments.php">Tournaments</a>
-            <a href="edit_profile.php">User Profile</a>
-            <a href="../logout.php">Logout</a>
+<div class="admin-stats">
+    <div class="stat-box">
+        <div class="stat-icon purple">&#128737;</div>
+        <div>
+            <div class="stat-label"><?php echo $myTeam ? e($myTeam['name']) : 'No Team'; ?></div>
+            <div class="stat-value" style="font-size:16px;"><?php echo $myTeam ? "W:" . (int) $myTeam['stats_w'] . " D:" . (int) $myTeam['stats_d'] . " L:" . (int) $myTeam['stats_l'] : 'N/A'; ?></div>
         </div>
     </div>
-
-    <div class="admin-main">
-        <div class="admin-stats">
-            <div class="stat-box">
-                <div class="stat-icon purple">
-                    🛡️
-                </div>
-                <div>
-                    <div class="stat-label"><?php echo $myTeam ? htmlspecialchars($myTeam['name']) : 'No Team'; ?></div>
-                    <div class="stat-value" style="font-size: 16px;">
-                        <?php 
-                        if ($myTeam) {
-                            echo "W:" . $myTeam['stats_w'] . " D:" . $myTeam['stats_d'] . " L:" . $myTeam['stats_l'];
-                        } else {
-                            echo "N/A";
-                        }
-                        ?>
-                    </div>
-                </div>
-            </div>
-            
-            <div class="stat-box">
-                <div class="stat-icon blue">
-                    🏆
-                </div>
-                <div>
-                    <div class="stat-label">Wins</div>
-                    <div class="stat-value"><?php echo $myTeam ? $myTeam['stats_w'] : 0; ?></div>
-                </div>
-            </div>
-            
-            <div class="stat-box">
-                <div class="stat-icon green">
-                    ⭐
-                </div>
-                <div>
-                    <div class="stat-label">Achievements</div>
-                    <div class="stat-value" style="font-size: 14px;"><?php echo $myTeam && $myTeam['achievements'] ? htmlspecialchars($myTeam['achievements']) : 'None'; ?></div>
-                </div>
-            </div>
-        </div>
-
-        <div class="card wide">
-            <h2>Upcoming Events</h2>
-            <?php if (empty($upcomingTournaments)): ?>
-                <div style="border: 1px solid #e6e9f2; border-radius: 8px; padding: 40px; text-align: center; color: var(--muted);">
-                    There is no upcoming event currently
-                </div>
-            <?php else: ?>
-                <ul style="list-style: none; padding: 0;">
-                    <?php foreach ($upcomingTournaments as $evt): ?>
-                        <li style="padding: 10px; border-bottom: 1px solid #eee;">
-                            <strong><?php echo htmlspecialchars($evt['title']); ?></strong> - 
-                            <?php echo date('M j, Y', strtotime($evt['start_date'])); ?>
-                        </li>
-                    <?php endforeach; ?>
-                </ul>
-            <?php endif; ?>
-        </div>
+    <div class="stat-box">
+        <div class="stat-icon blue">&#127942;</div>
+        <div><div class="stat-label">Team Wins</div><div class="stat-value"><?php echo $myTeam ? (int) $myTeam['stats_w'] : 0; ?></div></div>
+    </div>
+    <div class="stat-box">
+        <div class="stat-icon green">&#11088;</div>
+        <div><div class="stat-label">Achievements</div>
+            <div class="stat-value" style="font-size:14px;"><?php echo $myTeam && $myTeam['achievements'] ? e($myTeam['achievements']) : 'None'; ?></div></div>
     </div>
 </div>
 
-<?php include __DIR__ . '/partials/footer.php'; ?>
+<?php if (!$myTeam): ?>
+<div class="card wide"><p>You are not on a team yet. Browse <a href="teams_list.php">Club Teams</a> and apply to join one.</p></div>
+<?php endif; ?>
+
+<div class="card wide">
+    <h2>Upcoming Events</h2>
+    <?php if (empty($upcoming)): ?>
+        <div class="empty-box">There is no upcoming event currently</div>
+    <?php else: ?>
+        <ul class="plain-list">
+            <?php foreach ($upcoming as $evt): ?>
+                <li><a href="tournament_details.php?id=<?php echo (int) $evt['id']; ?>"><strong><?php echo e($evt['title']); ?></strong></a>
+                    &middot; <?php echo e($evt['game_type']); ?> &middot; <?php echo e(format_date($evt['start_date'])); ?></li>
+            <?php endforeach; ?>
+        </ul>
+    <?php endif; ?>
+</div>
+
+<?php
+if ($myTeam) render_fixtures($fixtures, (int) $myTeam['id']);
+render_announcements($announcements);
+render_leaderboard($teams->getLeaderboard(5));
+layout_end();

@@ -16,37 +16,24 @@ class User {
     }
 
     function usernameExists($username) {
-        $query = "SELECT id FROM " . $this->table . " WHERE username = :username LIMIT 1";
-        $stmt = $this->conn->prepare($query);
-        $stmt->bindParam(":username", $username);
-        $stmt->execute();
-        return $stmt->rowCount() > 0;
+        $stmt = $this->conn->prepare("SELECT id FROM users WHERE username = :username LIMIT 1");
+        $stmt->execute([":username" => $username]);
+        return $stmt->fetch() !== false;
     }
 
     function register($username, $email, $password) {
-
         $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
-
-    
-        $query = "INSERT INTO " . $this->table . " (username, email, password_hash, role, status, joined_date)
-                  VALUES (:username, :email, :password, 'member', 'pending', NOW())";
-
-        $stmt = $this->conn->prepare($query);
-        $stmt->bindParam(":username", $username);
-        $stmt->bindParam(":email", $email);
-        $stmt->bindParam(":password", $hashedPassword);
-
-        return $stmt->execute();
+        $stmt = $this->conn->prepare(
+            "INSERT INTO users (username, email, password_hash, role, status, joined_date)
+             VALUES (:username, :email, :password, 'member', 'pending', NOW())"
+        );
+        return $stmt->execute([":username" => $username, ":email" => $email, ":password" => $hashedPassword]);
     }
 
     function login($username, $password) {
-
-        $query = "SELECT * FROM " . $this->table . " WHERE username = :username LIMIT 1";
-        $stmt = $this->conn->prepare($query);
-        $stmt->bindParam(":username", $username);
-        $stmt->execute();
-
-        $userRow = $stmt->fetch(PDO::FETCH_ASSOC);
+        $stmt = $this->conn->prepare("SELECT * FROM users WHERE username = :username LIMIT 1");
+        $stmt->execute([":username" => $username]);
+        $userRow = $stmt->fetch();
 
         if ($userRow && password_verify($password, $userRow["password_hash"])) {
             $this->id = $userRow["id"];
@@ -56,106 +43,96 @@ class User {
             $this->status = $userRow["status"];
             return true;
         }
-
         return false;
     }
 
     function findById($id) {
-        $query = "SELECT id, username, email, role, status, joined_date FROM " . $this->table . " WHERE id = :id LIMIT 1";
-        $stmt = $this->conn->prepare($query);
-        $stmt->bindParam(":id", $id);
-        $stmt->execute();
-        return $stmt->fetch(PDO::FETCH_ASSOC);
+        $stmt = $this->conn->prepare("SELECT id, username, email, role, status, joined_date FROM users WHERE id = :id LIMIT 1");
+        $stmt->execute([":id" => $id]);
+        return $stmt->fetch();
     }
 
     function updateProfile($id, $email) {
-        $query = "UPDATE " . $this->table . " SET email = :email WHERE id = :id";
-        $stmt = $this->conn->prepare($query);
-        $stmt->bindParam(":email", $email);
-        $stmt->bindParam(":id", $id);
-        return $stmt->execute();
+        $stmt = $this->conn->prepare("UPDATE users SET email = :email WHERE id = :id");
+        return $stmt->execute([":email" => $email, ":id" => $id]);
+    }
+
+    /** Verifies the current password, then stores the new one. */
+    function changePassword($id, $currentPassword, $newPassword) {
+        $stmt = $this->conn->prepare("SELECT password_hash FROM users WHERE id = :id");
+        $stmt->execute([":id" => $id]);
+        $row = $stmt->fetch();
+        if (!$row || !password_verify($currentPassword, $row["password_hash"])) {
+            return false;
+        }
+        return $this->setPassword($id, $newPassword);
+    }
+
+    /** Admin-initiated reset (no current password needed). */
+    function setPassword($id, $newPassword) {
+        $stmt = $this->conn->prepare("UPDATE users SET password_hash = :hash WHERE id = :id");
+        return $stmt->execute([":hash" => password_hash($newPassword, PASSWORD_DEFAULT), ":id" => $id]);
     }
 
     function deleteAccount($id) {
-        $query = "DELETE FROM " . $this->table . " WHERE id = :id";
-        $stmt = $this->conn->prepare($query);
-        $stmt->bindParam(":id", $id);
-        return $stmt->execute();
+        $stmt = $this->conn->prepare("DELETE FROM users WHERE id = :id");
+        return $stmt->execute([":id" => $id]);
     }
 
     function getProfile($id) {
-        $query = "SELECT gaming_preferences, in_game_rankings, social_media_links FROM user_profiles WHERE user_id = :id LIMIT 1";
-        $stmt = $this->conn->prepare($query);
-        $stmt->bindParam(":id", $id);
-        $stmt->execute();
-        return $stmt->fetch(PDO::FETCH_ASSOC);
+        $stmt = $this->conn->prepare("SELECT gaming_preferences, in_game_rankings, social_media_links FROM user_profiles WHERE user_id = :id LIMIT 1");
+        $stmt->execute([":id" => $id]);
+        return $stmt->fetch();
     }
 
     function updateGamingProfile($id, $preferences, $rankings, $socialLinks) {
-        $checkQuery = "SELECT id FROM user_profiles WHERE user_id = :id";
-        $checkStmt = $this->conn->prepare($checkQuery);
-        $checkStmt->bindParam(":id", $id);
-        $checkStmt->execute();
+        $check = $this->conn->prepare("SELECT id FROM user_profiles WHERE user_id = :id");
+        $check->execute([":id" => $id]);
 
-        if ($checkStmt->rowCount() > 0) {
+        if ($check->fetch()) {
             $query = "UPDATE user_profiles SET gaming_preferences = :pref, in_game_rankings = :ranks, social_media_links = :social WHERE user_id = :id";
         } else {
             $query = "INSERT INTO user_profiles (user_id, gaming_preferences, in_game_rankings, social_media_links) VALUES (:id, :pref, :ranks, :social)";
         }
-
         $stmt = $this->conn->prepare($query);
-        $stmt->bindParam(":id", $id);
-        $stmt->bindParam(":pref", $preferences);
-        $stmt->bindParam(":ranks", $rankings);
-        $stmt->bindParam(":social", $socialLinks);
-        
-        return $stmt->execute();
+        return $stmt->execute([":id" => $id, ":pref" => $preferences, ":ranks" => $rankings, ":social" => $socialLinks]);
     }
 
-    
-
     function getPendingUsers() {
-        $query = "SELECT id, username, email, joined_date FROM " . $this->table . " WHERE status = 'pending' ORDER BY joined_date ASC";
-        $stmt = $this->conn->prepare($query);
-        $stmt->execute();
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $stmt = $this->conn->query("SELECT id, username, email, joined_date FROM users WHERE status = 'pending' ORDER BY joined_date ASC");
+        return $stmt->fetchAll();
     }
 
     function getAllApprovedUsers() {
-        $query = "SELECT id, username, email, role, joined_date FROM " . $this->table . " WHERE status = 'approved' ORDER BY username ASC";
-        $stmt = $this->conn->prepare($query);
-        $stmt->execute();
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $stmt = $this->conn->query("SELECT id, username, email, role, joined_date FROM users WHERE status = 'approved' ORDER BY username ASC");
+        return $stmt->fetchAll();
     }
 
     function approveUser($id, $role) {
-        $query = "UPDATE " . $this->table . " SET status = 'approved', role = :role WHERE id = :id";
-        $stmt = $this->conn->prepare($query);
-        $stmt->bindParam(":role", $role);
-        $stmt->bindParam(":id", $id);
-        return $stmt->execute();
+        $stmt = $this->conn->prepare("UPDATE users SET status = 'approved', role = :role WHERE id = :id");
+        return $stmt->execute([":role" => $role, ":id" => $id]);
     }
 
     function rejectUser($id) {
-        $query = "UPDATE " . $this->table . " SET status = 'rejected' WHERE id = :id";
-        $stmt = $this->conn->prepare($query);
-        $stmt->bindParam(":id", $id);
-        return $stmt->execute();
+        $stmt = $this->conn->prepare("UPDATE users SET status = 'rejected' WHERE id = :id AND status = 'pending'");
+        return $stmt->execute([":id" => $id]);
     }
 
     function updateRole($id, $role) {
-        $query = "UPDATE " . $this->table . " SET role = :role WHERE id = :id";
-        $stmt = $this->conn->prepare($query);
-        $stmt->bindParam(":role", $role);
-        $stmt->bindParam(":id", $id);
-        return $stmt->execute();
+        $stmt = $this->conn->prepare("UPDATE users SET role = :role WHERE id = :id AND status = 'approved'");
+        return $stmt->execute([":role" => $role, ":id" => $id]);
     }
 
     function countApprovedMembers() {
-        $query = "SELECT COUNT(*) AS total FROM " . $this->table . " WHERE status = 'approved'";
-        $stmt = $this->conn->prepare($query);
-        $stmt->execute();
-        return $stmt->fetch(PDO::FETCH_ASSOC)["total"];
+        return (int) $this->conn->query("SELECT COUNT(*) FROM users WHERE status = 'approved'")->fetchColumn();
+    }
+
+    function countAdmins() {
+        return (int) $this->conn->query("SELECT COUNT(*) FROM users WHERE role = 'admin' AND status = 'approved'")->fetchColumn();
+    }
+
+    /** Approved users who can borrow club equipment (everyone approved). */
+    function getAssignableUsers() {
+        return $this->conn->query("SELECT id, username FROM users WHERE status = 'approved' ORDER BY username")->fetchAll();
     }
 }
-?>

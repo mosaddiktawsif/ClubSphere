@@ -1,0 +1,6 @@
+# Uploaded evidence must never be executed as code.
+php_flag engine off
+<FilesMatch "\.(php|phtml|phar|pl|py|cgi)$">
+    Require all denied
+</FilesMatch>
+Options -Indexes -ExecCGI
