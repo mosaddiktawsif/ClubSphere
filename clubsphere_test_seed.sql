@@ -1,8 +1,5 @@
--- ClubSphere test seed data (run AFTER database.sql)
--- phpMyAdmin -> clubsphere_db -> SQL tab -> paste -> Go
--- Passwords:  admin1 = Admin@123   |   everyone else = Member@123
--- WARNING: this wipes ALL club data (users, teams, tournaments, fund, ...). Use on a dev DB only.
 
+-- Passwords:  admin1 = Admin@123   |   everyone else = Member@123
 USE clubsphere_db;
 
 SET FOREIGN_KEY_CHECKS = 0;

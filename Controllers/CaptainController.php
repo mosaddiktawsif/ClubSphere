@@ -1,5 +1,5 @@
 <?php
-// Team captain actions: create team, manage roster, enroll in tournaments, submit score proof.
+// Team captain actions
 require_once __DIR__ . '/auth_guard.php';
 require_once __DIR__ . '/../Model/TeamModel.php';
 require_once __DIR__ . '/../Model/Tournament.php';

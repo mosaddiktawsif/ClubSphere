@@ -1,4 +1,4 @@
--- ClubSphere schema (safe to re-run: every statement is IF NOT EXISTS)
+
 CREATE DATABASE IF NOT EXISTS clubsphere_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE clubsphere_db;
 

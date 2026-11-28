@@ -24,7 +24,7 @@ class Database {
                 ]
             );
         } catch (PDOException $e) {
-            // Never show connection details to visitors; keep them in the server log.
+            
             error_log("ClubSphere DB connection error: " . $e->getMessage());
             http_response_code(500);
             die("Database connection failed. Please check the server configuration.");

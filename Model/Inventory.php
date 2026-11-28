@@ -23,7 +23,7 @@ class Inventory {
         return $stmt->fetch() !== false;
     }
 
-    /** $userId = null returns the item to storage. */
+    /** $userId = null  */
     function assign($itemId, $userId) {
         $stmt = $this->conn->prepare("UPDATE inventory SET assigned_to = :u, updated_at = NOW() WHERE id = :id");
         return $stmt->execute([":u" => $userId, ":id" => $itemId]);

@@ -57,7 +57,7 @@ class User {
         return $stmt->execute([":email" => $email, ":id" => $id]);
     }
 
-    /** Verifies the current password, then stores the new one. */
+  
     function changePassword($id, $currentPassword, $newPassword) {
         $stmt = $this->conn->prepare("SELECT password_hash FROM users WHERE id = :id");
         $stmt->execute([":id" => $id]);
@@ -68,7 +68,7 @@ class User {
         return $this->setPassword($id, $newPassword);
     }
 
-    /** Admin-initiated reset (no current password needed). */
+   
     function setPassword($id, $newPassword) {
         $stmt = $this->conn->prepare("UPDATE users SET password_hash = :hash WHERE id = :id");
         return $stmt->execute([":hash" => password_hash($newPassword, PASSWORD_DEFAULT), ":id" => $id]);
@@ -131,7 +131,7 @@ class User {
         return (int) $this->conn->query("SELECT COUNT(*) FROM users WHERE role = 'admin' AND status = 'approved'")->fetchColumn();
     }
 
-    /** Approved users who can borrow club equipment (everyone approved). */
+   
     function getAssignableUsers() {
         return $this->conn->query("SELECT id, username FROM users WHERE status = 'approved' ORDER BY username")->fetchAll();
     }

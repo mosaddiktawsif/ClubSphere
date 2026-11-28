@@ -1,5 +1,5 @@
 <?php
-// Moderator actions: verify match results, manage inventory, broadcast announcements.
+// Moderator actions
 require_once __DIR__ . '/auth_guard.php';
 require_once __DIR__ . '/../Model/MatchModel.php';
 require_once __DIR__ . '/../Model/ScoreSubmission.php';

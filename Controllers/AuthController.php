@@ -42,7 +42,7 @@ if ($action === "register") {
 
 } elseif ($action === "login") {
 
-    // Basic brute-force protection: 5 failed attempts => 5 minute lock for this session.
+    // check for too many failed attempts
     $now = time();
     if (($_SESSION['login_locked_until'] ?? 0) > $now) {
         flash('error', 'Too many failed attempts. Please wait a few minutes and try again.');

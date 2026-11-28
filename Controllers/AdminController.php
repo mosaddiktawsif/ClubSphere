@@ -54,7 +54,7 @@ if ($action === "approve_user") {
     if (!$target) {
         flash('error', 'User not found.');
     } else {
-        $temp = bin2hex(random_bytes(5)) . 'A1';   // e.g. 9f3c2a71beA1
+        $temp = bin2hex(random_bytes(5)) . 'A1';   
         $users->setPassword($userId, $temp);
         flash('success', 'Temporary password for ' . $target["username"] . ': ' . $temp . '  (share it securely; they should change it after logging in).');
     }

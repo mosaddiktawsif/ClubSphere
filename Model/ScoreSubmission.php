@@ -67,7 +67,7 @@ class ScoreSubmission {
         return $stmt->execute([":s" => $status, ":r" => $reviewerId, ":id" => $id]);
     }
 
-    /** After a result is official, any other pending evidence for the same match is moot. */
+    
     function rejectOtherPending($matchId, $exceptId, $reviewerId) {
         $stmt = $this->conn->prepare(
             "UPDATE match_submissions SET status = 'rejected', reviewed_by = :r, reviewed_at = NOW()

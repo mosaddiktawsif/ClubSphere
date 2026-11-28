@@ -7,7 +7,7 @@ class TeamModel {
         $this->conn = $db;
     }
 
-    /* ---------- Teams ---------- */
+    /*  Teams  */
 
     function createTeam($name, $captainId) {
         $stmt = $this->conn->prepare("INSERT INTO teams (name, captain_id) VALUES (:name, :cap)");
@@ -41,7 +41,6 @@ class TeamModel {
         return $stmt->fetch();
     }
 
-    /** The team a user belongs to: the one they captain, or the one that accepted them. */
     function getUserTeam($userId) {
         $own = $this->getTeamByCaptain($userId);
         if ($own) {
@@ -56,7 +55,7 @@ class TeamModel {
         return $stmt->fetch();
     }
 
-    /** Win/draw/loss ranking of all teams. */
+    
     function getLeaderboard($limit = 10) {
         $stmt = $this->conn->prepare(
             "SELECT id, name, stats_w, stats_d, stats_l FROM teams
@@ -80,7 +79,7 @@ class TeamModel {
         return $stmt->execute([":t1" => $text, ":t2" => $text, ":id" => $teamId]);
     }
 
-    /* ---------- Applications / roster ---------- */
+    /*  Applications / roster  */
 
     function applyToTeam($userId, $teamId) {
         $stmt = $this->conn->prepare(
@@ -89,7 +88,6 @@ class TeamModel {
         return $stmt->execute([":team_id" => $teamId, ":user_id" => $userId]);
     }
 
-    /** Latest application status for this user/team, or null if none. */
     function getApplicationStatus($userId, $teamId) {
         $stmt = $this->conn->prepare(
             "SELECT status FROM team_applications WHERE user_id = :u AND team_id = :t ORDER BY applied_at DESC, id DESC LIMIT 1"
@@ -125,7 +123,7 @@ class TeamModel {
         return $stmt->execute([":s" => $status, ":id" => $appId, ":t" => $teamId]);
     }
 
-    /** Accepted players (the captain is not included). */
+    /** Accepted players  */
     function getMembers($teamId) {
         $stmt = $this->conn->prepare(
             "SELECT u.id, u.username, u.email, p.in_game_rankings
@@ -145,7 +143,7 @@ class TeamModel {
         return $stmt->execute([":t" => $teamId, ":u" => $userId]);
     }
 
-    /** Member leaves their own team. */
+    
     function leaveTeam($userId) {
         $stmt = $this->conn->prepare("DELETE FROM team_applications WHERE user_id = :u AND status = 'accepted'");
         return $stmt->execute([":u" => $userId]);

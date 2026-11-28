@@ -2,9 +2,7 @@
 require_once __DIR__ . '/helpers.php';
 require_once __DIR__ . '/../Model/User.php';
 
-/**
- * Loads the logged-in user from the database on every request, so a role change,
- * rejection or deletion by an admin takes effect immediately.
+/*
  */
 function currentUser(): ?array {
     static $cached = false;

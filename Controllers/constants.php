@@ -1,9 +1,9 @@
 <?php
-// Central configuration.
+
 
 if (!defined('BASE_URL')) {
-    // Auto-detect the URL path of the project folder (e.g. "/clubsphere"),
-    // so the app works no matter what folder name it is installed under.
+   
+   
     $root = str_replace('\\', '/', (string) realpath(__DIR__ . '/..'));
     $doc  = isset($_SERVER['DOCUMENT_ROOT']) ? str_replace('\\', '/', (string) realpath($_SERVER['DOCUMENT_ROOT'])) : '';
     if ($doc !== '' && strpos($root, $doc) === 0) {

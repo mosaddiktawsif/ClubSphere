@@ -110,7 +110,6 @@ class MatchModel {
 
     /**
      * Records the official result of a match, updates team stats and advances the winner.
-     * Called by a moderator after verifying screenshot evidence.
      * @throws InvalidArgumentException on invalid state/score
      */
     function recordResult($matchId, $score1, $score2) {

@@ -1,5 +1,5 @@
 <?php
-// Shared helpers: session, escaping, CSRF, flash messages, redirects, DB handle.
+
 
 require_once __DIR__ . '/constants.php';
 require_once __DIR__ . '/database.php';
@@ -9,7 +9,7 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-/** Shared PDO connection (one per request). */
+
 function db(): PDO {
     static $pdo = null;
     if ($pdo === null) {
@@ -40,7 +40,7 @@ function home_for(?string $role): string {
     }
 }
 
-/* ---------------- CSRF ---------------- */
+/* CSRF  */
 
 function csrf_token(): string {
     if (empty($_SESSION['csrf'])) {
@@ -72,7 +72,7 @@ function require_post(): void {
     }
 }
 
-/* ---------------- Flash messages ---------------- */
+/*  Flash messages  */
 
 function flash(string $type, string $message): void {
     $_SESSION['flash'][] = ['type' => $type, 'message' => $message];
@@ -89,7 +89,7 @@ function render_flash(): void {
     unset($_SESSION['flash']);
 }
 
-/* ---------------- Misc ---------------- */
+/*  Misc  */
 
 function format_money($amount): string {
     return '&#2547;' . number_format((float) $amount, 2);
@@ -100,7 +100,7 @@ function format_date($date, string $fmt = 'M j, Y'): string {
     return $ts ? date($fmt, $ts) : '';
 }
 
-/** Parse "13-10" into [13, 10]; returns null when the format is invalid. */
+
 function parse_score(string $text): ?array {
     if (preg_match('/^\s*(\d{1,3})\s*[-:]\s*(\d{1,3})\s*$/', $text, $m)) {
         return [(int) $m[1], (int) $m[2]];

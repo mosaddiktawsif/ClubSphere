@@ -8,7 +8,7 @@ class BracketPlanner {
      * Builds a single-elimination bracket.
      * Teams are padded to the next power of two; top seeds receive byes.
      *
-     * @param int[] $teamIds in seed order (best seed first)
+     * @param int[]
      * @return array list of ['round'=>int,'match'=>int,'team1'=>?int,'team2'=>?int,'bye'=>bool]
      */
     public static function plan(array $teamIds): array {
@@ -43,7 +43,7 @@ class BracketPlanner {
         return $matches;
     }
 
-    /** Where does the winner of (round, match) go? Returns [round, match, slot] or null for the final. */
+    /** Returns [round, match, slot] or null for the final. */
     public static function nextSlot(int $round, int $match, int $totalRounds): ?array {
         if ($round >= $totalRounds) {
             return null;

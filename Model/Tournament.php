@@ -35,14 +35,14 @@ class Tournament {
         return $stmt->execute([":status" => $status, ":id" => $id]);
     }
 
-    /** Tournaments that have not started yet and still accept registrations. */
+   
     function getUpcomingTournaments() {
         return $this->conn->query(
             "SELECT * FROM tournaments WHERE status = 'upcoming' AND end_date >= CURDATE() ORDER BY start_date ASC"
         )->fetchAll();
     }
 
-    /* ---------- Registrations ---------- */
+    /*  Registrations  */
 
     function registerTeam($tournamentId, $teamId) {
         $stmt = $this->conn->prepare(
@@ -92,7 +92,7 @@ class Tournament {
         return $stmt->execute([":t" => $tournamentId, ":team" => $teamId]);
     }
 
-    /** Approved team ids in registration order (used to seed the bracket). */
+   
     function getApprovedTeamIds($tournamentId) {
         $stmt = $this->conn->prepare(
             "SELECT team_id FROM tournament_registrations WHERE tournament_id = :t AND status = 'approved' ORDER BY registered_at, id"

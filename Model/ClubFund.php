@@ -25,7 +25,7 @@ class ClubFund {
         return $stmt->fetchAll();
     }
 
-    /** Totals used for the financial summary. */
+    /**  financial summary*/
     function getSummary() {
         $row = $this->conn->query(
             "SELECT
@@ -41,7 +41,7 @@ class ClubFund {
         return $this->getSummary()["balance"];
     }
 
-    /** Income/expense totals per month, newest first (for the summary table). */
+    /** Income/expense  */
     function getMonthlySummary($limit = 12) {
         $stmt = $this->conn->prepare(
             "SELECT DATE_FORMAT(transaction_date, '%Y-%m') AS month,
